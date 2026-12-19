@@ -1,5 +1,5 @@
 /* خدمة العمل أوفلاين */
-var CACHE = 'salah-v2';
+var CACHE = 'salah-v3';
 var FILES = [
   './',
   'index.html',
