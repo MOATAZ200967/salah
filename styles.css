@@ -70,6 +70,33 @@ ul{list-style:none}
 }
 .icon-btn:active{transform:scale(.92);background:rgba(255,255,255,.09);color:var(--txt)}
 
+/* ===== كارت القضاء ===== */
+.debt{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 16px;border-radius:22px;
+  border:1px solid rgba(231,196,120,.25);
+  background:linear-gradient(160deg,rgba(231,196,120,.13),rgba(19,31,48,.78));
+  transition:transform .14s ease,border-color .4s ease,background .4s ease;
+  cursor:pointer;
+  animation:cardIn .45s ease both;
+}
+.debt:active{transform:scale(.99)}
+.debt.zero{border-color:rgba(67,197,154,.3);background:linear-gradient(160deg,rgba(67,197,154,.10),rgba(19,31,48,.78))}
+.debt-inner{flex:1 1 auto;min-width:0}
+.debt-main{display:flex;align-items:baseline;gap:9px}
+.debt-num{font-size:40px;font-weight:800;line-height:1;color:var(--gold);letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+.debt-lbl{font-size:13.5px;color:#f2dfb8;font-weight:600}
+.debt-lbl.zero{color:#a6ecd4;font-size:15px}
+.debt-check{font-size:20px;color:var(--green);font-weight:800}
+.debt-break{margin-top:5px;font-size:11.5px;color:var(--muted)}
+.debt-chev{color:var(--muted2);font-size:20px;line-height:1}
+
+.debt-list{display:flex;flex-direction:column;gap:6px}
+.dl-day{font-size:11.5px;color:var(--muted2);margin:12px 2px 2px}
+.dl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.dl-name{font-size:14px;font-weight:600}
+.dl-btn{padding:6px 16px;border-radius:12px;font-size:12.5px;font-weight:700;color:#08150f;background:linear-gradient(180deg,#5fe0b2,#2fae86)}
+
 /* ===== الكارت الرئيسي ===== */
 .hero{
   position:relative;overflow:hidden;
@@ -120,7 +147,8 @@ ul{list-style:none}
 .count-label{font-size:12px;color:var(--muted);display:block}
 .countdown{
   font-size:44px;font-weight:750;letter-spacing:-1.5px;line-height:1.05;
-  font-variant-numeric:tabular-nums;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  transition:font-size .2s ease;
   background:linear-gradient(180deg,#fff, #d7c39a);
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
@@ -128,6 +156,7 @@ ul{list-style:none}
 .hero[data-mood="close"] .countdown{background:linear-gradient(180deg,#ffd3d6,#e0757c);-webkit-background-clip:text;background-clip:text}
 .hero[data-mood="done"] .countdown{background:linear-gradient(180deg,#c6f5e6,#43c59a);-webkit-background-clip:text;background-clip:text}
 .count-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.countdown.long{font-size:31px;letter-spacing:-.8px}
 .countdown.tick{animation:pop .45s ease}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.045)}100%{transform:scale(1)}}
 
