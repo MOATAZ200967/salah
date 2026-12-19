@@ -630,6 +630,26 @@
     if (document.visibilityState === 'visible') { render(); scheduleAll(); }
   });
 
+  /* ---------- التثبيت على الشاشة ---------- */
+  var deferredPrompt = null;
+  var btnInstall = document.getElementById('btnInstall');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (btnInstall) btnInstall.hidden = false;
+  });
+  if (btnInstall) {
+    btnInstall.addEventListener('click', function () {
+      if (!deferredPrompt) { toast('من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية»'); return; }
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function (c) {
+        if (c && c.outcome === 'accepted') { btnInstall.hidden = true; toast('اتثبت على الشاشة ✓'); }
+        deferredPrompt = null;
+      });
+    });
+  }
+  window.addEventListener('appinstalled', function () { if (btnInstall) btnInstall.hidden = true; });
+
   /* ---------- التشغيل ---------- */
   render();
   scheduleAll();
