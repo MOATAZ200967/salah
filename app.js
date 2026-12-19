@@ -5,6 +5,7 @@
   var PT = window.PrayerTimes;
   var TZ = 'Africa/Cairo';
   var KEY = 'salah.v1';
+  var START = '2026-12-20';   // العدّ بيبدأ من هنا — اللي قبله متحسبش
   var AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   var PRAYERS = PT.PRAYERS;                       // fajr dhuhr asr maghrib isha
   var NAMES = PT.NAMES;
@@ -46,7 +47,7 @@
   function defaults() {
     return {
       settings: { lat: 31.2001, lng: 29.9187, method: 'egypt', place: 'إسكندرية',
-        warnMin: 30, warn2: true, notify: false, quiet: true },
+        warnMin: 30, warn2: true, notify: false, quiet: true, ishaEnd: 'fajr' },
       days: {},
       since: dayKey(new Date()),
       installedAt: Date.now(),
@@ -84,16 +85,25 @@
   }
   function clearTimes() { tcache = {}; }
 
+  function ishaEndFor(dateK, t) {
+    var fajrNext = timesFor(addDays(dateK, 1)).fajr;
+    if (state.settings.ishaEnd === 'midnight') {
+      var magh = t.maghrib;
+      return new Date(magh.getTime() + (fajrNext.getTime() - magh.getTime()) / 2);
+    }
+    return fajrNext;
+  }
+
   function timeline(now) {
     var todayK = dayKey(now), yK = addDays(todayK, -1), tK = addDays(todayK, 1);
     var yT = timesFor(yK), tT = timesFor(todayK), mT = timesFor(tK);
     var seq = [];
-    seq.push({ k: 'isha', dateK: yK, start: yT.isha, end: tT.fajr });
+    seq.push({ k: 'isha', dateK: yK, start: yT.isha, end: ishaEndFor(yK, yT) });
     seq.push({ k: 'fajr', dateK: todayK, start: tT.fajr, end: tT.sunrise });
     seq.push({ k: 'dhuhr', dateK: todayK, start: tT.dhuhr, end: tT.asr });
     seq.push({ k: 'asr', dateK: todayK, start: tT.asr, end: tT.maghrib });
     seq.push({ k: 'maghrib', dateK: todayK, start: tT.maghrib, end: tT.isha });
-    seq.push({ k: 'isha', dateK: todayK, start: tT.isha, end: mT.fajr });
+    seq.push({ k: 'isha', dateK: todayK, start: tT.isha, end: ishaEndFor(todayK, tT) });
     seq.push({ k: 'fajr', dateK: tK, start: mT.fajr, end: mT.sunrise });
     return seq;
   }
@@ -108,10 +118,24 @@
     PRAYERS.forEach(function (p) {
       var stored = getMark(dateK, p);
       if (stored) { out[p] = stored; return; }
-      var end = (p === 'fajr') ? t.sunrise : (p === 'dhuhr' ? t.asr : p === 'asr' ? t.maghrib : p === 'maghrib' ? t.isha : timesFor(addDays(dateK, 1)).fajr);
-      if (end && now >= end && end.getTime() > (state.installedAt || 0)) out[p] = 'missed';
+      var end = (p === 'fajr') ? t.sunrise : (p === 'dhuhr' ? t.asr : p === 'asr' ? t.maghrib : p === 'maghrib' ? t.isha : ishaEndFor(dateK, t));
+      if (end && now >= end && dateK >= START) out[p] = 'missed';
       else out[p] = null;
     });
+    return out;
+  }
+
+  function missedList(now) {
+    var out = [];
+    var todayK = dayKey(now);
+    var scan = START, guard = 0;
+    while (scan <= todayK && guard++ < 400) {
+      var st = dayState(scan, now);
+      for (var i = 0; i < PRAYERS.length; i++) {
+        if (st[PRAYERS[i]] === 'missed') out.push({ dateK: scan, k: PRAYERS[i] });
+      }
+      scan = addDays(scan, 1);
+    }
     return out;
   }
 
@@ -130,15 +154,7 @@
       cur++;
       d = addDays(d, -1);
     }
-    var qadaLeft = 0;
-    var scan = state.since, g2 = 0;
-    while (g2++ < 400) {
-      if (scan > todayK) break;
-      var s2 = dayState(scan, now);
-      PRAYERS.forEach(function (p) { if (s2[p] === 'missed') qadaLeft++; });
-      scan = addDays(scan, 1);
-    }
-    return { streak: cur, qadaLeft: qadaLeft, longest: Math.max(state.longest || 0, cur) };
+    return { streak: cur, longest: Math.max(state.longest || 0, cur) };
   }
 
   /* ---------- العرض ---------- */
@@ -150,7 +166,8 @@
     warnStrip: $('#warnStrip'), warnText: $('#warnText'), warnPray: $('#warnPray'),
     nextName: $('#nextName'), nextTime: $('#nextTime'), nextIn: $('#nextIn'),
     prayerList: $('#prayerList'), todayScore: $('#todayScore'),
-    streakNum: $('#streakNum'), weekRate: $('#weekRate'), qadaNum: $('#qadaNum'),
+    streakNum: $('#streakNum'), weekRate: $('#weekRate'), longestNum: $('#longestNum'),
+    debtCard: $('#debtCard'), debtInner: $('#debtInner'),
     weekGrid: $('#weekGrid'), streakNote: $('#streakNote'), footPlace: $('#footPlace')
   };
 
@@ -177,6 +194,78 @@
   function fmtShort(ms) {
     var min = Math.max(0, Math.round(ms / 60000));
     return humanMin(min);
+  }
+
+  var dateShortFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: TZ, day: 'numeric', month: 'long' });
+  var dayFullFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+  function dateShort(k) {
+    var p = keyToParts(k);
+    return dateShortFmt.format(new Date(Date.UTC(p.y, p.m - 1, p.d, 12)));
+  }
+  function dayFull(k) {
+    var p = keyToParts(k);
+    return dayFullFmt.format(new Date(Date.UTC(p.y, p.m - 1, p.d, 12)));
+  }
+
+  function renderDebt(now) {
+    var list = missedList(now);
+    var n = list.length;
+    var box = els.debtInner;
+    box.innerHTML = '';
+    var main = el('div', 'debt-main');
+    if (n > 0) {
+      main.appendChild(el('span', 'debt-num', String(n)));
+      main.appendChild(el('span', 'debt-lbl', n === 1 ? 'صلاة قضاء عليك' : 'صلوات قضاء عليك'));
+    } else {
+      main.appendChild(el('span', 'debt-check', '✓'));
+      main.appendChild(el('span', 'debt-lbl zero', 'مفيش عليك قضاء'));
+    }
+    box.appendChild(main);
+
+    var sub;
+    if (n > 0) {
+      var counts = {};
+      PRAYERS.forEach(function (p) { counts[p] = 0; });
+      list.forEach(function (it) { counts[it.k]++; });
+      sub = PRAYERS.filter(function (p) { return counts[p] > 0; })
+        .map(function (p) { return NAMES[p] + ' ' + counts[p]; }).join(' · ');
+    } else if (dayKey(now) < START) {
+      sub = 'العدّ بيبدأ بكرة، ' + dateShort(START);
+    } else {
+      sub = 'كمّل كده.';
+    }
+    box.appendChild(el('div', 'debt-break', sub));
+    els.debtCard.classList.toggle('zero', n === 0);
+  }
+
+  function openDebt() {
+    var now = new Date();
+    var list = missedList(now);
+    $('#debtSheetTitle').textContent = list.length ? 'عليك ' + list.length + ' صلوات قضاء' : 'القضاء';
+    $('#debtSheetSub').textContent = list.length
+      ? 'اضغط «قضيت» على اللي خلصته — كل واحدة بتنقص واحد.'
+      : 'مفيش عليك حاجة دلوقتي.';
+    var box = $('#debtList');
+    box.innerHTML = '';
+    $('#debtQuick').hidden = !list.length;
+    var groups = {};
+    list.forEach(function (it) { (groups[it.dateK] = groups[it.dateK] || []).push(it); });
+    Object.keys(groups).sort().reverse().forEach(function (dk) {
+      box.appendChild(el('div', 'dl-day', dayFull(dk)));
+      groups[dk].forEach(function (it) {
+        var row = el('div', 'dl-row');
+        row.appendChild(el('span', 'dl-name', NAMES[it.k]));
+        var b = el('button', 'dl-btn', 'قضيت');
+        b.addEventListener('click', function () {
+          setMark(it.dateK, it.k, 'qada');
+          buzz(); render(); openDebt();
+          toast('اتسجلت قضاء ' + NAMES[it.k]);
+        });
+        row.appendChild(b);
+        box.appendChild(row);
+      });
+    });
+    $('#debtSheet').hidden = false;
   }
 
   function renderHero(now) {
@@ -270,7 +359,9 @@
     }
 
     els.hero.dataset.mood = mood;
-    els.countdown.textContent = fmtCountdown(remain);
+    var cdTxt = fmtCountdown(remain);
+    els.countdown.textContent = cdTxt;
+    els.countdown.classList.toggle('long', cdTxt.length > 5);
 
     // الصلاة الجاية
     var nx = next;
@@ -325,7 +416,7 @@
   function renderStreak(now) {
     var info = streakInfo(now);
     els.streakNum.textContent = ar(info.streak);
-    els.qadaNum.textContent = ar(info.qadaLeft);
+    if (els.longestNum) els.longestNum.textContent = ar(Math.max(state.longest || 0, info.streak));
     if (info.streak > (state.longest || 0)) { state.longest = info.streak; save(); }
 
     var todayK = dayKey(now);
@@ -371,6 +462,7 @@
     if (hijriFmt) { try { line += ' • ' + hijriFmt.format(d); } catch (e) {} }
     els.dateLine.textContent = line;
     els.footPlace.textContent = state.settings.place || 'إسكندرية';
+    renderDebt(now);
     renderHero(now);
     renderList(now);
     renderStreak(now);
@@ -421,7 +513,7 @@
   function openSheet(p, dateK) {
     ui.sheetPrayer = { k: p, dateK: dateK };
     var t = timesFor(dateK);
-    var end = p === 'fajr' ? t.sunrise : p === 'dhuhr' ? t.asr : p === 'asr' ? t.maghrib : p === 'maghrib' ? t.isha : timesFor(addDays(dateK, 1)).fajr;
+    var end = p === 'fajr' ? t.sunrise : p === 'dhuhr' ? t.asr : p === 'asr' ? t.maghrib : p === 'maghrib' ? t.isha : ishaEndFor(dateK, t);
     $('#sheetTitle').textContent = NAMES[p];
     $('#sheetSub').textContent = 'وقته: ' + fmtTime(t[p]) + ' — ' + fmtTime(end);
     var cur = getMark(dateK, p);
@@ -449,6 +541,7 @@
     b.addEventListener('click', function () {
       closeSheet();
       $('#settings').hidden = true;
+      $('#debtSheet').hidden = true;
     });
   });
 
@@ -497,6 +590,7 @@
     $('#setWarn2').checked = !!s.warn2;
     $('#setNotify').checked = !!s.notify;
     $('#setQuiet').checked = !!s.quiet;
+    $('#setIshaEnd').value = s.ishaEnd || 'fajr';
     $('#setPlace').value = s.place || 'إسكندرية';
     $('#setCoords').textContent = s.lat.toFixed(2) + ', ' + s.lng.toFixed(2);
     var sel = $('#setMethod');
@@ -510,6 +604,16 @@
     $('#settings').hidden = false;
   }
   $('#btnSettings').addEventListener('click', openSettings);
+  els.debtCard.addEventListener('click', openDebt);
+  els.debtCard.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDebt(); } });
+  $('#debtQuick').addEventListener('click', function () {
+    var list = missedList(new Date());
+    if (!list.length) return;
+    var it = list[0];
+    setMark(it.dateK, it.k, 'qada');
+    buzz(); render(); openDebt();
+    toast('اتسجلت قضاء ' + NAMES[it.k]);
+  });
 
   $('#setWarn').addEventListener('change', function (e) { state.settings.warnMin = +e.target.value; save(); render(); scheduleAll(); });
   $('#setWarn2').addEventListener('change', function (e) { state.settings.warn2 = e.target.checked; save(); scheduleAll(); });
@@ -523,6 +627,9 @@
         scheduleAll();
       });
     } else { state.settings.notify = on; save(); scheduleAll(); }
+  });
+  $('#setIshaEnd').addEventListener('change', function (e) {
+    state.settings.ishaEnd = e.target.value; save(); render(); scheduleAll();
   });
   $('#setMethod').addEventListener('change', function (e) {
     state.settings.method = e.target.value; save(); clearTimes(); render(); scheduleAll();
