@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صلاتي</title>
+<meta name="description" content="تطبيق شخصي لمتابعة الخمس صلوات — مواقيت إسكندرية محسوبة على الجهاز، بيشتغل أوفلاين.">
+<meta name="theme-color" content="#08101d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="صلاتي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true">
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+</div>
+
+<main id="app" class="app">
+
+  <header class="top">
+    <div class="top-txt">
+      <h1>صلاتي</h1>
+      <p id="dateLine" class="date-line">—</p>
+    </div>
+    <button id="btnSettings" class="icon-btn" aria-label="الإعدادات">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.11a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.11a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.11a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.55 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- الكارت الرئيسي: الصلاة الحالية والعدّاد -->
+  <section id="hero" class="hero" data-mood="calm">
+    <div class="hero-glow" aria-hidden="true"></div>
+
+    <div class="hero-head">
+      <span id="heroLabel" class="hero-label">وقت الصلاة الحالية</span>
+      <span id="heroWindow" class="hero-window">—</span>
+    </div>
+
+    <div class="hero-main">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="52"/>
+          <circle id="ringFg" class="ring-fg" cx="60" cy="60" r="52"/>
+        </svg>
+        <div class="ring-mid">
+          <div id="heroName" class="hero-name">—</div>
+          <div id="heroClock" class="hero-clock">—</div>
+        </div>
+      </div>
+
+      <div class="count-block">
+        <span id="countLabel" class="count-label">فاضل</span>
+        <div id="countdown" class="countdown" aria-live="off">--:--</div>
+        <div id="countSub" class="count-sub">—</div>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <button id="btnPrayed" class="btn-pray">صليت</button>
+      <button id="btnQada" class="btn-ghost" hidden>قضيت</button>
+    </div>
+
+    <p id="heroHint" class="hero-hint"></p>
+  </section>
+
+  <!-- تنبيه قبل ما الوقت يقفل -->
+  <div id="warnStrip" class="warn-strip" hidden>
+    <span class="warn-dot" aria-hidden="true"></span>
+    <span id="warnText">فاضل نص ساعة</span>
+    <button id="warnPray" class="warn-btn">صليت</button>
+  </div>
+
+  <!-- الصلاة الجاية -->
+  <div class="next-row">
+    <span class="next-lbl">بعدها</span>
+    <span id="nextName" class="next-name">—</span>
+    <span id="nextTime" class="next-time">—</span>
+    <span id="nextIn" class="next-in"></span>
+  </div>
+
+  <!-- الخمس النهاردة -->
+  <section class="card">
+    <div class="card-head">
+      <h2>الخمس النهاردة</h2>
+      <span id="todayScore" class="score">0 / 5</span>
+    </div>
+    <ul id="prayerList" class="plist"></ul>
+  </section>
+
+  <!-- السلسلة والأسبوع -->
+  <section class="card streak-card">
+    <div class="streak-top">
+      <div class="streak-big">
+        <span id="streakNum" class="streak-num">0</span>
+        <span class="streak-lbl">يوم متصل</span>
+      </div>
+      <div class="streak-side">
+        <div class="mini"><span id="weekRate" class="mini-num">—</span><span class="mini-lbl">الأسبوع ده</span></div>
+        <div class="mini"><span id="qadaNum" class="mini-num">0</span><span class="mini-lbl">قضاء متبقي</span></div>
+      </div>
+    </div>
+    <div id="weekGrid" class="week-grid"></div>
+    <p id="streakNote" class="streak-note"></p>
+  </section>
+
+  <footer class="foot">
+    <p>المواقيت محسوبة على الجهاز لـ<span id="footPlace">إسكندرية</span> — بتشتغل من غير إنترنت.</p>
+  </footer>
+</main>
+
+<!-- شاشة الأذان / وقت الصلاة -->
+<div id="adhanScreen" class="overlay" hidden>
+  <div class="overlay-inner">
+    <p class="adhan-kicker">حان وقت</p>
+    <h2 id="adhanName" class="adhan-name">—</h2>
+    <p id="adhanTime" class="adhan-time">—</p>
+    <p id="adhanNote" class="adhan-note">الوقت بيقفل الساعة <span id="adhanClose">—</span></p>
+    <button id="adhanPray" class="btn-pray big">صليت</button>
+    <button id="adhanLater" class="btn-ghost">بعدين</button>
+  </div>
+</div>
+
+<!-- شاشة السكون بعد ما يقول صليت -->
+<div id="quietScreen" class="overlay quiet" hidden>
+  <div class="overlay-inner">
+    <p class="quiet-kicker">في الصلاة</p>
+    <div class="quiet-ring"><span id="quietTimer">04:00</span></div>
+    <p id="quietName" class="quiet-name">—</p>
+    <button id="quietDone" class="btn-ghost">خلصت</button>
+  </div>
+</div>
+
+<!-- شيت تسجيل صلاة -->
+<div id="sheet" class="sheet-wrap" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h3 id="sheetTitle">—</h3>
+    <p id="sheetSub" class="sheet-sub">—</p>
+    <div class="sheet-actions">
+      <button class="sheet-btn good" data-act="ontime">صليت في وقتها</button>
+      <button class="sheet-btn" data-act="qada">صليت بعد ما الوقت خرج</button>
+      <button class="sheet-btn mute" data-act="missed">فاتتني</button>
+      <button class="sheet-btn clear" data-act="clear">شيل التسجيل</button>
+    </div>
+    <button class="sheet-cancel" data-close="1">إلغاء</button>
+  </div>
+</div>
+
+<!-- الإعدادات -->
+<div id="settings" class="sheet-wrap" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet tall" role="dialog" aria-modal="true">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h3>الإعدادات</h3>
+
+    <div class="set-group">
+      <label class="set-row">
+        <span>تنبيه قبل ما الوقت يقفل</span>
+        <select id="setWarn">
+          <option value="60">ساعة</option>
+          <option value="30">نص ساعة</option>
+          <option value="20">٢٠ دقيقة</option>
+          <option value="10">١٠ دقايق</option>
+        </select>
+      </label>
+      <label class="set-row">
+        <span>إشعار تاني أقرب</span>
+        <input id="setWarn2" type="checkbox" checked>
+      </label>
+      <label class="set-row">
+        <span>إشعارات النظام</span>
+        <input id="setNotify" type="checkbox">
+      </label>
+      <label class="set-row">
+        <span>شاشة سكون بعد «صليت»</span>
+        <input id="setQuiet" type="checkbox" checked>
+      </label>
+    </div>
+
+    <div class="set-group">
+      <label class="set-row">
+        <span>طريقة الحساب</span>
+        <select id="setMethod"></select>
+      </label>
+      <label class="set-row">
+        <span>المكان</span>
+        <input id="setPlace" type="text" value="إسكندرية" maxlength="24">
+      </label>
+      <div class="set-row">
+        <span>الإحداثيات</span>
+        <span id="setCoords" class="coords">31.20, 29.92</span>
+      </div>
+      <button id="btnGeo" class="set-btn">استخدم موقعي الحالي</button>
+    </div>
+
+    <div class="set-group">
+      <button id="btnExport" class="set-btn">نسخة احتياطية من البيانات</button>
+      <button id="btnImport" class="set-btn">استرجاع نسخة</button>
+      <input id="fileImport" type="file" accept="application/json" hidden>
+      <button id="btnReset" class="set-btn danger">مسح كل البيانات</button>
+    </div>
+
+    <button class="sheet-cancel" data-close="1">تمام</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="prayer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
