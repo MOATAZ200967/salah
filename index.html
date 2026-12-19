@@ -43,6 +43,12 @@
     </button>
   </header>
 
+  <!-- القضاء -->
+  <section id="debtCard" class="debt" tabindex="0" role="button" aria-label="القضاء">
+    <div id="debtInner" class="debt-inner"></div>
+    <span class="debt-chev" aria-hidden="true">‹</span>
+  </section>
+
   <!-- الكارت الرئيسي: الصلاة الحالية والعدّاد -->
   <section id="hero" class="hero" data-mood="calm">
     <div class="hero-glow" aria-hidden="true"></div>
@@ -112,7 +118,7 @@
       </div>
       <div class="streak-side">
         <div class="mini"><span id="weekRate" class="mini-num">—</span><span class="mini-lbl">الأسبوع ده</span></div>
-        <div class="mini"><span id="qadaNum" class="mini-num">0</span><span class="mini-lbl">قضاء متبقي</span></div>
+        <div class="mini"><span id="longestNum" class="mini-num">0</span><span class="mini-lbl">أطول سلسلة</span></div>
       </div>
     </div>
     <div id="weekGrid" class="week-grid"></div>
@@ -163,6 +169,19 @@
   </div>
 </div>
 
+<!-- شيت القضاء -->
+<div id="debtSheet" class="sheet-wrap" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet tall" role="dialog" aria-modal="true">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h3 id="debtSheetTitle">القضاء</h3>
+    <p id="debtSheetSub" class="sheet-sub">—</p>
+    <button id="debtQuick" class="sheet-btn good" hidden>قضيت واحدة</button>
+    <div id="debtList" class="debt-list"></div>
+    <button class="sheet-cancel" data-close="1">تمام</button>
+  </div>
+</div>
+
 <!-- الإعدادات -->
 <div id="settings" class="sheet-wrap" hidden>
   <div class="sheet-bg" data-close="1"></div>
@@ -198,6 +217,13 @@
       <label class="set-row">
         <span>طريقة الحساب</span>
         <select id="setMethod"></select>
+      </label>
+      <label class="set-row">
+        <span>آخر وقت العشاء</span>
+        <select id="setIshaEnd">
+          <option value="fajr">للفجر</option>
+          <option value="midnight">لنص الليل</option>
+        </select>
       </label>
       <label class="set-row">
         <span>المكان</span>
